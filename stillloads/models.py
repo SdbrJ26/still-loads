@@ -60,3 +60,20 @@ class Check:
     error: str | None = None
     info: HubInfo = field(default_factory=HubInfo)
     alternative: Alternative | None = None  # set only if it loaded tonight
+
+
+@dataclass
+class Row:
+    """One line on the page. Dates are YYYY-MM-DD."""
+
+    spec: LoadSpec
+    status: Status
+    reason: str
+    error: str | None
+    since: str  # when the current status began
+    last_confirmed: str | None  # last night with a clear answer
+    full_name: str | None
+    downloads: int | None
+    fingerprint: str | None
+    data_changed_on: str | None
+    alternative: Alternative | None
