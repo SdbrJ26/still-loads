@@ -1,0 +1,9 @@
+# Working copies of datasets that no longer load.
+# An alternative is shown only on nights when it loads.
+# `use` takes the same settings as an entry in extra.yml.
+- dataset: allenai/social_i_qa
+  use: {dataset: lighteval/siqa}
+  evidence: Used by lm-evaluation-harness
+- dataset: ybisk/piqa
+  use: {dataset: baber/piqa}
+  evidence: Used by lm-evaluation-harness

@@ -41,3 +41,22 @@ class HubInfo:
     full_name: str | None = None
     downloads: int | None = None
     fingerprint: str | None = None
+
+
+@dataclass
+class Alternative:
+    """Another way to load the same benchmark, and why we suggest it."""
+
+    spec: LoadSpec
+    evidence: str
+
+
+@dataclass
+class Check:
+    """Tonight's result for one dataset."""
+
+    spec: LoadSpec
+    verdict: Verdict
+    error: str | None = None
+    info: HubInfo = field(default_factory=HubInfo)
+    alternative: Alternative | None = None  # set only if it loaded tonight
