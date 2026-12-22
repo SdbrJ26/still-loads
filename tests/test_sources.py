@@ -1,0 +1,72 @@
+import io
+import tarfile
+
+from stillloads.models import LoadSpec
+from stillloads.sources import combine, read_archive, specs_from_tasks
+
+T = "lm_eval/tasks/"
+
+
+def test_archive_paths_are_relative_and_limited_to_tasks():
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name in ("repo-main/lm_eval/tasks/a/a.yaml", "repo-main/README.md"):
+            info = tarfile.TarInfo(name)
+            info.size = 2
+            archive.addfile(info, io.BytesIO(b"hi"))
+    buffer.seek(0)
+    assert read_archive(buffer) == {T + "a/a.yaml": b"hi"}
+
+
+def test_include_and_custom_tags():
+    files = {
+        T + "a/_base": b"dataset_path: org/d\ntest_split: test\ndoc_to_text: !function u.f\n",
+        T + "a/a.yaml": b"include: _base\ntask: a\ndataset_name: en\n",
+    }
+    assert specs_from_tasks(files) == [LoadSpec("org/d", "en", "test", {}, T + "a/a.yaml")]
+
+
+def test_template_without_task_is_skipped():
+    assert specs_from_tasks({T + "_t.yaml": b"dataset_path: org/d\n"}) == []
+
+
+def test_prefers_first_task_that_names_a_config():
+    files = {
+        T + "a.yaml": b"task: a\ndataset_path: org/d\n",
+        T + "b.yaml": b"task: b\ndataset_path: org/d\ndataset_name: en\nvalidation_split: dev\n",
+        T + "c.yaml": b"task: c\ndataset_path: org/d\ndataset_name: fr\n",
+    }
+    assert specs_from_tasks(files) == [LoadSpec("org/d", "en", "dev", {}, T + "b.yaml")]
+
+
+def test_keeps_only_file_settings():
+    files = {
+        T + "a.yaml": b"task: a\ndataset_path: org/d\ndataset_kwargs:\n"
+        b"  trust_remote_code: true\n  revision: refs/convert/parquet\n"
+    }
+    assert specs_from_tasks(files)[0].options == {"revision": "refs/convert/parquet"}
+
+
+def test_local_file_loaders_are_skipped():
+    files = {
+        T + f"{name}.yaml": f"task: a\ndataset_path: {name}\n".encode()
+        for name in ("json", "csv", "parquet", "text", "arrow")
+    }
+    assert specs_from_tasks(files) == []
+
+
+def test_bad_yaml_and_self_include_do_not_stop_the_rest():
+    files = {
+        T + "a.yaml": b"task: [unclosed\n",
+        T + "b.yaml": b"include: b.yaml\ntask: b\n",
+        T + "c.yaml": b"include: missing.yaml\ntask: c\ndataset_path: org/good\n",
+        T + "d.yaml": b"- just\n- a list\n",
+        T + "e.yaml": b"task: e\ndataset_path: ''\n",
+    }
+    assert [spec.dataset for spec in specs_from_tasks(files)] == ["org/good"]
+
+
+def test_extra_wins_over_tasks():
+    tasks = [LoadSpec("org/z"), LoadSpec("org/d", "en")]
+    extra = [LoadSpec("org/d", "fr", source="extra.yml")]
+    assert combine(tasks, extra) == [LoadSpec("org/d", "fr", source="extra.yml"), LoadSpec("org/z")]

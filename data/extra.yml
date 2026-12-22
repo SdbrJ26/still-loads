@@ -1,0 +1,11 @@
+# Hand-picked datasets, checked in addition to the lm-evaluation-harness list.
+# Each entry needs `dataset`. `config`, `split`, and `options` are optional.
+# If a dataset is in both lists, the settings here are used.
+- dataset: EleutherAI/arithmetic
+- dataset: allenai/math_qa
+- dataset: allenai/social_i_qa
+- dataset: corypaik/prost
+- dataset: eriktks/conll2003
+- dataset: gaia-benchmark/GAIA
+- dataset: livecodebench/code_generation_lite
+- dataset: ybisk/piqa

@@ -1,0 +1,92 @@
+"""Builds the list of datasets from lm-evaluation-harness task files."""
+
+import posixpath
+import tarfile
+from typing import BinaryIO
+
+import yaml
+
+from stillloads.models import LoadSpec
+
+TASKS = "lm_eval/tasks/"
+LOCAL_FILE_LOADERS = {"json", "csv", "parquet", "text", "arrow"}
+FILE_SETTINGS = ("data_files", "data_dir", "revision")
+
+
+class _TaskLoader(yaml.SafeLoader):
+    """Safe YAML that reads custom tags such as `!function` as nothing."""
+
+
+_TaskLoader.add_multi_constructor("!", lambda loader, suffix, node: None)
+
+
+def read_archive(stream: BinaryIO) -> dict[str, bytes]:
+    files = {}
+    with tarfile.open(fileobj=stream, mode="r|gz") as archive:
+        for member in archive:
+            path = member.name.split("/", 1)[-1]
+            if member.isfile() and path.startswith(TASKS):
+                files[path] = archive.extractfile(member).read()
+    return files
+
+
+def specs_from_tasks(files: dict[str, bytes]) -> list[LoadSpec]:
+    """One spec per dataset, using the first task that names a configuration."""
+    chosen: dict[str, LoadSpec] = {}
+    parsed: dict[str, dict] = {}
+    for path in sorted(files):
+        if not path.endswith((".yaml", ".yml")):
+            continue
+        task = _with_includes(path, files, parsed)
+        spec = _spec(task, path)
+        if spec is None:
+            continue
+        current = chosen.get(spec.dataset)
+        if current is None or (current.config is None and spec.config is not None):
+            chosen[spec.dataset] = spec
+    return [chosen[name] for name in sorted(chosen)]
+
+
+def combine(task_specs: list[LoadSpec], extra: list[LoadSpec]) -> list[LoadSpec]:
+    by_name = {spec.dataset: spec for spec in [*task_specs, *extra]}
+    return [by_name[name] for name in sorted(by_name)]
+
+
+def _spec(task: dict, path: str) -> LoadSpec | None:
+    dataset = task.get("dataset_path")
+    if not isinstance(task.get("task"), str) or not isinstance(dataset, str):
+        return None
+    if not dataset.strip() or dataset in LOCAL_FILE_LOADERS:
+        return None
+    settings = task.get("dataset_kwargs") or {}
+    return LoadSpec(
+        dataset=dataset,
+        config=task.get("dataset_name"),
+        split=task.get("test_split") or task.get("validation_split") or task.get("training_split"),
+        options={key: settings[key] for key in FILE_SETTINGS if key in settings},
+        source=path,
+    )
+
+
+def _with_includes(path: str, files: dict[str, bytes], parsed: dict[str, dict], seen: tuple = ()) -> dict:
+    """The file's values on top of those of the files it includes."""
+    if path in seen or path not in files:
+        return {}
+    if path not in parsed:
+        parsed[path] = _parse(files[path])
+    own = parsed[path]
+    includes = own.get("include") or []
+    merged: dict = {}
+    for include in [includes] if isinstance(includes, str) else includes:
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(path), str(include)))
+        merged.update(_with_includes(target, files, parsed, (*seen, path)))
+    merged.update({key: value for key, value in own.items() if key != "include"})
+    return merged
+
+
+def _parse(content: bytes) -> dict:
+    try:
+        value = yaml.load(content, Loader=_TaskLoader)
+    except yaml.YAMLError:
+        return {}
+    return value if isinstance(value, dict) else {}
