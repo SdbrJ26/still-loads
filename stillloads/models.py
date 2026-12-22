@@ -1,0 +1,34 @@
+"""Data types shared by every part of the project."""
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+Status = Literal["loads", "broken", "gone", "locked", "unsure"]
+
+
+@dataclass
+class LoadSpec:
+    """One dataset and the settings used to load it."""
+
+    dataset: str
+    config: str | None = None
+    split: str | None = None
+    options: dict = field(default_factory=dict)  # only data_files, data_dir, revision
+    source: str = ""  # task file path or "extra.yml"
+
+
+@dataclass
+class Attempt:
+    """What happened when we tried to load a dataset once."""
+
+    ok: bool
+    error_type: str | None = None
+    message: str | None = None
+
+
+@dataclass
+class Verdict:
+    """An attempt translated into a status and a plain reason."""
+
+    status: Status
+    reason: str = ""
