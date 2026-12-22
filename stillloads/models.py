@@ -32,3 +32,12 @@ class Verdict:
 
     status: Status
     reason: str = ""
+
+
+@dataclass
+class HubInfo:
+    """What Hugging Face says about a dataset. Empty if it did not answer."""
+
+    full_name: str | None = None
+    downloads: int | None = None
+    fingerprint: str | None = None
