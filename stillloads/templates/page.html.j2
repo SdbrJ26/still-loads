@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>Still Loads: which AI benchmarks can you still load?</title>
+<meta name="description" content="Checks every night which AI benchmark datasets on Hugging Face still load.">
+<link rel="stylesheet" href="page.css">
+<script src="page.js" defer></script>
+</head>
+<body>
+<header>
+<h1>Still Loads</h1>
+<p>Can you still load this AI benchmark? Checked every night.</p>
+{% if results and results.held_since %}
+<p class="notice">Last night's check was unreliable, so these are the results from {{ results.checked_at | day }}.</p>
+{% elif results %}
+<p class="quiet">Last check finished {{ results.checked_at | moment }}, with version {{ results.library }} of the datasets library.</p>
+{% else %}
+<p class="notice">The first results are waiting for review.</p>
+{% endif %}
+</header>
+<main>
+{% if results %}
+<div class="tools">
+<div class="filters" role="group" aria-label="Show by status">
+<button type="button" data-status="all" aria-pressed="true">All <b>{{ rows | length }}</b></button>
+{% for status, count in counts %}
+<button type="button" data-status="{{ status }}" aria-pressed="false">{{ status | capitalize }} <b>{{ count }}</b></button>
+{% endfor %}
+</div>
+<label class="search">Find a dataset <input type="search" id="search" autocomplete="off" spellcheck="false" placeholder="piqa"></label>
+</div>
+<div class="columns quiet" aria-hidden="true"><span>Status</span><span>Dataset</span><span>Monthly downloads</span></div>
+<div id="rows">
+{% for row in rows %}
+<details data-name="{{ row.spec.dataset }}" data-status="{{ row.status }}">
+<summary>
+<span class="status {{ row.status }}">{{ row.status | capitalize }}</span>
+<span class="what"><span class="name">{{ row.spec.dataset }}</span>
+{% if row.reason %}
+<span class="quiet reason">{{ row.reason }}</span>
+{% elif row.spec.options and row.status == "loads" %}
+<span class="quiet reason">Loaded with extra settings</span>
+{% endif %}
+</span>
+<span class="downloads">{{ "unknown" if row.downloads is none else "{:,}".format(row.downloads) }}</span>
+</summary>
+<div class="more">
+{% if row.error %}
+<h2>Error</h2>
+<pre>{{ row.error }}</pre>
+{% endif %}
+<h2>Repeat this test</h2>
+<pre>{{ row.spec | code }}</pre>
+{% if row.alternative %}
+<h2>Working alternative</h2>
+<pre>{{ row.alternative.spec | code }}</pre>
+<p>{{ alternative_note(row, row.alternative) }}</p>
+{% elif row.status in ("broken", "gone") %}
+<h2>Working alternative</h2>
+<p>None known yet.</p>
+{% endif %}
+<p class="quiet">{{ row.status | capitalize }} since {{ row.since | day }}.
+{% if row.last_confirmed %}
+Last confirmed {{ row.last_confirmed | day }}.
+{% else %}
+Not confirmed yet.
+{% endif %}
+{% if row.data_changed_on %}
+Data changed on {{ row.data_changed_on | day }}.
+{% endif %}
+</p>
+<p class="links">
+{% if row.spec.dataset in fixes %}
+<a href="{{ fixes[row.spec.dataset] }}">Fix sent</a>
+{% endif %}
+<a href="{{ dataset_link(row.spec.dataset) }}">Dataset page</a>
+<a href="{{ mistake_link(row) }}">Report a mistake</a>
+</p>
+</div>
+</details>
+{% endfor %}
+</div>
+<p id="empty" class="quiet" role="status" hidden>No datasets match. Try another name or status.</p>
+{% endif %}
+</main>
+<footer>
+<h2>How this works</h2>
+<p>Every night we load the first row of each dataset the way lm-evaluation-harness does, using the newest version of the datasets library. A failure is shown only after it happens twice. Anything unclear is shown as unsure.</p>
+<p>AI wrote this code. It is tested against datasets with known answers, and a person checks results by hand before launch.</p>
+<p><a href="https://github.com/{{ repo }}">Source code and full explanation</a></p>
+</footer>
+</body>
+</html>
