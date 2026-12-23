@@ -1,0 +1,213 @@
+Tonight: 364 loads, 40 broken, 2 gone, 10 locked, 1 unsure
+
+broken: CogComp/mc_taco
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found mc_taco.py
+
+broken: EleutherAI/advanced_ai_risk
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found advanced_ai_risk.py
+
+broken: EleutherAI/arithmetic
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found arithmetic.py
+
+broken: EleutherAI/hendrycks_ethics
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found hendrycks_ethics.py
+
+broken: EleutherAI/logiqa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found logiqa.py
+
+broken: EleutherAI/mutual
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found mutual.py
+
+broken: EleutherAI/persona
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found persona.py
+
+broken: EleutherAI/pile
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found pile.py
+
+broken: EleutherAI/sycophancy
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found sycophancy.py
+
+broken: EleutherAI/unscramble
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found unscramble.py
+
+broken: HAERAE-HUB/csatqa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found csatqa.py
+
+broken: Hennara/aexams
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found aexams.py
+
+broken: IWSLT/iwslt2017
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found iwslt2017.py
+
+broken: LSDSem/story_cloze
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found story_cloze.py
+
+broken: Rakuten/JGLUE
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found JGLUE.py
+
+broken: allenai/math_qa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found math_qa.py
+
+broken: allenai/social_i_qa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found social_i_qa.py
+
+broken: asi/wikitext_fr
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found wikitext_fr.py
+
+broken: baber/logiqa2
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found logiqa2.py
+
+broken: bigbio/pubmed_qa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found pubmed_qa.py
+
+broken: corypaik/prost
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found prost.py
+
+broken: csebuetnlp/xlsum
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found xlsum.py
+
+broken: eriktks/conll2003
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found conll2003.py
+
+broken: facebook/mlqa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found mlqa.py
+
+broken: haonan-li/cmmlu
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found cmmlu.py
+
+broken: livecodebench/code_generation_lite
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found code_generation_lite.py
+
+broken: loubnabnl/humaneval_infilling
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found humaneval_infilling.py
+
+broken: masakhane/afriqa-gold-passages
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found afriqa-gold-passages.py
+
+broken: masakhane/mafand
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found mafand.py
+
+broken: masakhane/masakhaner-x
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found masakhaner-x.py
+
+broken: orai-nlp/basqueGLUE
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found basqueGLUE.py
+
+broken: orange_sum
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found orange_sum.py
+
+broken: paws-x
+  Uses an old short name the current library rejects
+  Invalid HF URI 'hf://datasets/paws-x@4cd8187c404bda33cb1f62b49b001115862acf37/.huggingface.yaml'. Repository id must be 'namespace/name', got 'paws-x'.
+
+broken: proxectonos/galcola
+  Its settings name a data file that does not exist
+  Couldn't find any data file at ~/proxectonos/galcola. Couldn't find 'proxectonos/galcola' on the Hugging Face Hub either: FileNotFoundError: Unable to find 'hf://datasets/proxectonos/galcola@93093b749d2bf5a2206363dd6609baff3f34db45/dev.tsv' with any supported extension ['.csv', '.tsv', '.json', '.jsonl', '.ndjson', '.parquet', '.geoparquet', '.gpq', '.arrow', '.txt', '.conll', '.conllu', '.tar', '.xml', '.hdf5', '.h5', '.eval', '.toml', '.md', '.lance', '.tsfile', '.vortex', '.fa', '.fasta', '.f
+
+broken: proxectonos/parafrases_gl
+  Its settings name a data file that does not exist
+  Couldn't find any data file at ~/proxectonos/parafrases_gl. Couldn't find 'proxectonos/parafrases_gl' on the Hugging Face Hub either: FileNotFoundError: Unable to find 'hf://datasets/proxectonos/parafrases_gl@4d7bd83183ae23ebfb91119895e7eef6f3f86342/validation.tsv' with any supported extension ['.csv', '.tsv', '.json', '.jsonl', '.ndjson', '.parquet', '.geoparquet', '.gpq', '.arrow', '.txt', '.conll', '.conllu', '.tar', '.xml', '.hdf5', '.h5', '.eval', '.toml', '.md', '.lance', '.tsfile', '.vort
+
+broken: proxectonos/summarization_gl
+  Its settings name a data file that does not exist
+  Couldn't find any data file at ~/proxectonos/summarization_gl. Couldn't find 'proxectonos/summarization_gl' on the Hugging Face Hub either: FileNotFoundError: Unable to find 'hf://datasets/proxectonos/summarization_gl@017d0f9532cf0bb2dd3354c5bb923b6ac5fcbb30/validation.jsonl' with any supported extension ['.csv', '.tsv', '.json', '.jsonl', '.ndjson', '.parquet', '.geoparquet', '.gpq', '.arrow', '.txt', '.conll', '.conllu', '.tar', '.xml', '.hdf5', '.h5', '.eval', '.toml', '.md', '.lance', '.tsfi
+
+broken: proxectonos/xstorycloze_gl
+  Its settings name a data file that does not exist
+  Couldn't find any data file at ~/proxectonos/xstorycloze_gl. Couldn't find 'proxectonos/xstorycloze_gl' on the Hugging Face Hub either: FileNotFoundError: Unable to find 'hf://datasets/proxectonos/xstorycloze_gl@2105c4dcfc416865936582b122b84c58e143beb0/train.csv' with any supported extension ['.csv', '.tsv', '.json', '.jsonl', '.ndjson', '.parquet', '.geoparquet', '.gpq', '.arrow', '.txt', '.conll', '.conllu', '.tar', '.xml', '.hdf5', '.h5', '.eval', '.toml', '.md', '.lance', '.tsfile', '.vortex
+
+broken: tyouisen/aclue
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found aclue.py
+
+broken: xnli
+  Uses an old short name the current library rejects
+  Invalid HF URI 'hf://datasets/xnli@b8dd5d7af51114dbda02c0e3f6133f332186418e/.huggingface.yaml'. Repository id must be 'namespace/name', got 'xnli'.
+
+broken: ybisk/piqa
+  Uses an old loader file the current library rejects
+  Dataset scripts are no longer supported, but found piqa.py
+
+gone: fixie-ai/endpointing-audio
+  Deleted or private
+  Dataset 'fixie-ai/endpointing-audio' doesn't exist on the Hub or cannot be accessed.
+
+gone: miulab/tmlu
+  Deleted or private
+  Dataset 'miulab/tmlu' doesn't exist on the Hub or cannot be accessed.
+
+locked: Helsinki-NLP/tatoeba_mt
+  Needs access approval from the owner
+  Dataset 'Helsinki-NLP/tatoeba_mt' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: Idavidrein/gpqa
+  Needs access approval from the owner
+  Dataset 'Idavidrein/gpqa' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: Sunbird/salt
+  Needs access approval from the owner
+  Dataset 'Sunbird/salt' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: allenai/paloma
+  Needs access approval from the owner
+  Dataset 'allenai/paloma' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: ambean/lingOly
+  Needs access approval from the owner
+  Dataset 'ambean/lingOly' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: facebook/flores
+  Needs access approval from the owner
+  Dataset 'facebook/flores' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: gaia-benchmark/GAIA
+  Needs access approval from the owner
+  Dataset 'gaia-benchmark/GAIA' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: gplsi/cocoteros_va
+  Needs access approval from the owner
+  Dataset 'gplsi/cocoteros_va' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: gplsi/truthfulqa_va
+  Needs access approval from the owner
+  Dataset 'gplsi/truthfulqa_va' is a gated dataset on the Hub. You must be authenticated to access it.
+
+locked: meta-llama/Llama-3.1-8B-Instruct-evals
+  Needs access approval from the owner
+  Dataset 'meta-llama/Llama-3.1-8B-Instruct-evals' is a gated dataset on the Hub. You must be authenticated to access it.
+
+unsure: xinrongzhang2022/InfiniteBench
+  An error we have not seen before
+  Couldn't cast array of type string to null
