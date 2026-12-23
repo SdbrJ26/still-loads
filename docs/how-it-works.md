@@ -57,14 +57,27 @@ A check stops after 90 minutes. Datasets it did not reach are "unsure".
 If tonight's answer is "unsure", the page keeps the last clear answer and shows
 the date it was confirmed.
 
+## Bad nights
+
 If more than 5% of the datasets that loaded yesterday do not load tonight, the
 problem is probably ours, not theirs. Nothing new is published. The page keeps
-yesterday's results and says so, and a person decides what to do:
+the last good results and says that the night was unreliable.
 
-1. Read `data/held.txt`. It lists every dataset that did not load that night, and
-   the error.
-2. On GitHub, open Actions, then "Nightly check", then "Run workflow".
-3. Choose `approve` to publish the results, or `discard` to drop them.
+A person then decides:
+
+1. Read `data/held.txt`. It lists every dataset that did not load, and why.
+2. Look for a pattern.
+   - Mostly "unsure": Hugging Face or our own check had a problem. Discard.
+   - Mostly "broken" for one shared reason: something really changed, for example
+     a new version of the library. `library` in `data/held.json` shows the
+     version. Run the line of code for two or three of them. If they fail for you
+     too, approve.
+3. On GitHub, open Actions, then "Nightly check", then "Run workflow". Choose
+   `approve` or `discard`.
+
+Waiting a night is safe, because the page still shows the last good results. If
+the next night is normal, the warning disappears by itself. But if the change is
+real, every night is held again, and the page stays old until someone approves.
 
 The very first results always wait for this review.
 
