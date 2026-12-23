@@ -16,4 +16,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false # a cache would connect the job that reads to the job that writes
       - run: uv run --locked pytest -m "not live"

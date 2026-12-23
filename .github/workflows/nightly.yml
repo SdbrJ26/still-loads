@@ -37,10 +37,13 @@ jobs:
           ref: ${{ github.ref_name }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false # a cache would connect the job that reads to the job that writes
       - name: Use the newest datasets library
         run: uv sync --upgrade-package datasets
       - name: Refresh the dataset list on Sundays
         continue-on-error: true
+        timeout-minutes: 10
         run: |
           if [ ! -f data/datasets.json ] || [ "$(date -u +%u)" = 7 ]; then
             uv run --no-sync python -m stillloads.cli refresh-list
@@ -77,16 +80,25 @@ jobs:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false # a cache would connect the job that reads to the job that writes
 
-      - name: Remove the old results
-        if: env.ACTION == 'check'
-        run: rm -f data/datasets.json data/status.json data/changes.csv data/held.json data/held.txt
-      - name: Add the new results
+      - name: Get the new results
         if: env.ACTION == 'check'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: results
-          path: data
+          path: ${{ runner.temp }}/results
+      # Take only the files we expect. Everything else in data/ is kept by hand.
+      - name: Replace the old results
+        if: env.ACTION == 'check'
+        env:
+          NEW: ${{ runner.temp }}/results
+        run: |
+          for name in datasets.json status.json changes.csv held.json held.txt; do
+            rm -f "data/$name"
+            if [ -f "$NEW/$name" ] && [ ! -L "$NEW/$name" ]; then cp "$NEW/$name" "data/$name"; fi
+          done
       - name: Approve or discard
         if: env.ACTION == 'approve' || env.ACTION == 'discard'
         run: uv run --locked python -m stillloads.cli "$ACTION"

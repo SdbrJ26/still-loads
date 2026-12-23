@@ -99,3 +99,19 @@ The other 7 are on the hand-picked list.
 The project's owner then compared 20 rows of the page with what the library
 says: 12 broken, 2 gone, 2 locked, 1 unsure, and 3 that load. All 20 matched. The
 sample was chosen to include every status, so it does not measure an error rate.
+
+## 23 December 2026: what the security audit found
+
+An AI audited the whole project. It found eight weaknesses and no sign that
+anyone had used them.
+
+The most important one was our own mistake. The nightly job is split in two, so
+that the part that reads strangers' data cannot publish anything. But the tool
+that installs our libraries shares a download cache between jobs by default. An
+attacker who took over the first job could have used it to reach the second.
+
+All eight are fixed. The [threat model](../THREAT_MODEL.md) lists what protects
+the project now, and what we chose to accept.
+
+**Lesson:** a wall between two parts only works if nothing else connects them.
+Check the defaults of every tool that both sides use.

@@ -21,13 +21,17 @@ from stillloads.models import Attempt, LoadSpec
 PROJECT = Path(__file__).resolve().parent.parent
 RESULT = "RESULT "
 MAX_MESSAGE = 500
+MAX_MEMORY = 3 * 1024**3  # four processes run at once on a computer with 16 GB
 PERMANENT = ("broken", "gone", "locked")
 PRIVATE_VARIABLES = ("HF_", "HUGGING_FACE_", "GITHUB_", "ACTIONS_")
 
 
 def run_attempt(spec: LoadSpec, timeout: float = 120, command: list[str] | None = None) -> Attempt:
     command = command or [sys.executable, "-m", "stillloads.worker"]
-    with tempfile.TemporaryDirectory(prefix="still-loads-", ignore_cleanup_errors=True) as cache:
+    with tempfile.TemporaryDirectory(prefix="still-loads-", ignore_cleanup_errors=True) as folder:
+        # An empty folder, because the library prefers a local folder with the dataset's name.
+        empty = Path(folder, "empty")
+        empty.mkdir()
         try:
             done = subprocess.run(
                 command,
@@ -35,8 +39,8 @@ def run_attempt(spec: LoadSpec, timeout: float = 120, command: list[str] | None 
                 capture_output=True,
                 encoding="utf-8",
                 errors="replace",
-                env=_anonymous_environment(cache),
-                cwd=PROJECT,
+                env=_anonymous_environment(str(Path(folder, "cache"))),
+                cwd=empty,
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired:
@@ -58,8 +62,17 @@ def _anonymous_environment(cache: str) -> dict[str, str]:
         HF_HUB_DISABLE_SYMLINKS_WARNING="1",
         HF_HUB_DISABLE_TELEMETRY="1",
         PYTHONUTF8="1",
+        PYTHONPATH=str(PROJECT),
     )
     return env
+
+
+def limit_memory() -> None:
+    """Keep one huge dataset from ending the whole run. Works on Linux, where the nightly job runs."""
+    if sys.platform == "linux":
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_DATA, (MAX_MEMORY, MAX_MEMORY))
 
 
 def require_supported(version: str) -> None:
@@ -81,7 +94,7 @@ def describe(error: BaseException) -> Attempt:
 
 def hide_local_paths(text: str) -> str:
     """Errors are published, so remove folders that name the person running this."""
-    for folder in (PROJECT, Path.home()):
+    for folder in (Path.cwd(), PROJECT, Path.home()):
         parts = [re.escape(part) for part in re.split(r"[\\/]+", str(folder)) if part]
         if parts:
             pattern = r"[\\/]*" + r"[\\/]+".join(parts) + r"(?![\w-])"
@@ -174,6 +187,7 @@ def finish(attempt: Attempt) -> None:
 
 
 def main() -> None:
+    limit_memory()
     import datasets
 
     require_supported(datasets.__version__)

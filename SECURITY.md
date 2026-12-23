@@ -29,13 +29,15 @@ strangers. These problems matter most:
 - It refuses versions of the `datasets` library older than 4, because those can
   run code that comes with a dataset.
 - The job that reads other people's data cannot write to this repository. A
-  separate job publishes the results.
+  separate job publishes the results, and takes only the files it expects.
 - The page shows all names and errors as plain text, and allows only its own
   script.
 - Folder names from the computer that ran the check are removed from errors.
 
 AI wrote most of this code. Another AI reviewed it, including its security. No human
 security expert has reviewed it.
+
+The [threat model](THREAT_MODEL.md) lists what could go wrong and what stops it.
 
 ## Supported version
 

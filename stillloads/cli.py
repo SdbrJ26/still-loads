@@ -30,6 +30,17 @@ FEWEST_DATASETS = 300  # fewer than this means the task files were not read prop
 log = logging.getLogger("stillloads")
 
 
+class LogFormatter(logging.Formatter):
+    """Starts every further line with "|".
+
+    GitHub treats a log line that starts with "::" as a command, and errors can
+    contain text written by strangers.
+    """
+
+    def format(self, record: logging.LogRecord) -> str:
+        return "\n| ".join(super().format(record).splitlines())
+
+
 def refresh_list() -> None:
     """Rebuild the dataset list, or keep the old one if anything looks wrong."""
     try:
@@ -171,7 +182,7 @@ def read_settings() -> Settings:
             },
         ),
         overrides=_read("overrides.yml", lambda content: {_text(name) for name in _list(content)}),
-        fixes=_read("fixes.yml", lambda content: {_text(k): _text(v) for k, v in _mapping(content).items()}),
+        fixes=_read("fixes.yml", lambda content: {_text(k): _link(v) for k, v in _mapping(content).items()}),
     )
 
 
@@ -200,8 +211,16 @@ def _text(value) -> str:
     return value
 
 
+def _link(value) -> str:
+    if not _text(value).startswith("https://"):
+        raise ValueError(f"links must start with https://, found {value!r}")
+    return value
+
+
 def main(arguments: list[str] | None = None) -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    handler = logging.StreamHandler()
+    handler.setFormatter(LogFormatter("%(asctime)s %(message)s", datefmt="%H:%M:%S"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
     parser = argparse.ArgumentParser(prog="stillloads")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("refresh-list", help="rebuild the dataset list")

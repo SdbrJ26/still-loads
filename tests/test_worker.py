@@ -162,3 +162,22 @@ def test_images_are_read_but_not_decoded(tmp_path):
         "---\ndataset_info:\n  features:\n  - {name: image, dtype: image}\n  splits:\n  - {name: train}\n---\n"
     )
     assert run_attempt(LoadSpec(str(tmp_path))) == Attempt(True)
+
+
+def test_child_runs_in_an_empty_folder():
+    """Otherwise a dataset called "docs" would load our own docs folder."""
+    look = child(
+        "import json, os; "
+        "print('RESULT ' + json.dumps({'ok': False, 'error_type': 'Look', 'message': json.dumps(os.listdir('.'))}))"
+    )
+    assert json.loads(run_attempt(SPEC, command=look).message) == []
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the limit uses a Linux feature")
+def test_memory_is_limited():
+    greedy = child(
+        "from stillloads.worker import finish, limit_memory; from stillloads.models import Attempt; limit_memory()\n"
+        "try: bytearray(4 * 1024**3); finish(Attempt(True))\n"
+        "except MemoryError: finish(Attempt(False, 'MemoryError', ''))"
+    )
+    assert run_attempt(SPEC, command=greedy).error_type == "MemoryError"

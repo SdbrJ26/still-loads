@@ -95,3 +95,19 @@ def test_extra_wins_over_tasks():
     tasks = [LoadSpec("org/z"), LoadSpec("org/d", "en")]
     extra = [LoadSpec("org/d", "fr", source="extra.yml")]
     assert combine(tasks, extra) == [LoadSpec("org/d", "fr", source="extra.yml"), LoadSpec("org/z")]
+
+
+@pytest.mark.parametrize("name", ["/etc", "../outside", "C:/Users/me/data", "./data", "a/b/c", "https://example.org/x", "a b", "a\n/b"])
+def test_only_hub_names_are_accepted(name):
+    """The library would load a folder on this computer if the name is a path."""
+    files = {T + "bad.yaml": json.dumps({"task": "a", "dataset_path": name}).encode()}
+    assert specs_from_tasks(files) == []
+
+
+def test_settings_that_grow_enormously_are_skipped():
+    """342 bytes of YAML would otherwise become 5 million when saved."""
+    lines = ["task: a", "dataset_path: org/d", "x0: &a0 [q,q,q,q,q,q,q,q,q,q]"]
+    lines += [f"x{n}: &a{n} [{','.join([f'*a{n - 1}'] * 10)}]" for n in range(1, 9)]
+    bomb = "\n".join([*lines, "dataset_kwargs: {data_files: *a8}"])
+    files = {T + "bomb.yaml": bomb.encode(), T + "good.yaml": b"task: g\ndataset_path: org/good\n"}
+    assert [spec.dataset for spec in specs_from_tasks(files)] == ["org/good"]

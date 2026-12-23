@@ -1,6 +1,7 @@
 import csv
 import http.client
 import json
+import logging
 
 import pytest
 
@@ -198,6 +199,8 @@ def test_file_with_only_comments_counts_as_empty(project, monkeypatch, name):
         ("overrides", "- {dataset: org/3}"),
         ("overrides", "- [unclosed"),
         ("fixes", "- org/3"),
+        ("fixes", "org/3: javascript:alert(1)"),
+        ("fixes", "org/3: http://example.org"),
         ("extra", "- org/3"),
         ("extra", "- {config: en}"),
         ("alternatives", "- {dataset: org/3}"),
@@ -230,3 +233,13 @@ def test_page_before_and_after_first_results(project, monkeypatch):
     cli.main(["approve"])
     cli.main(["page"])
     assert "org/3" in (cli.SITE / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r", "\r\n", "\u2028"])
+def test_log_lines_cannot_look_like_github_commands(newline):
+    """GitHub runs log lines that start with "::", even after spaces."""
+    text = f"bad settings{newline}  ::stop-commands::x{newline}::error::Hacked"
+    record = logging.LogRecord("stillloads", logging.INFO, "", 0, "%s", (text,), None)
+    lines = cli.LogFormatter("%(message)s").format(record).splitlines()
+    assert len(lines) == 3
+    assert not [line for line in lines if line.lstrip().startswith("::")]

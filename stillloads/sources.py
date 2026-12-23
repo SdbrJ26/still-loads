@@ -2,6 +2,7 @@
 
 import logging
 import posixpath
+import re
 import tarfile
 from typing import BinaryIO
 
@@ -12,6 +13,11 @@ from stillloads.models import LoadSpec
 TASKS = "lm_eval/tasks/"
 LOCAL_FILE_LOADERS = {"json", "csv", "parquet", "text", "arrow"}
 FILE_SETTINGS = ("data_files", "data_dir", "revision")
+MAX_SETTINGS = 1000  # values in one task's load settings; the largest real one has far fewer
+
+# `name` or `owner/name`. Anything else, such as a folder path, would make the
+# library load files from the computer that runs the check.
+HUB_NAME = re.compile(r"[A-Za-z0-9_][\w.-]*(/[A-Za-z0-9_][\w.-]*)?", re.ASCII)
 
 log = logging.getLogger(__name__)
 
@@ -62,20 +68,38 @@ def _spec(task: dict, path: str) -> LoadSpec | None:
     dataset = task.get("dataset_path")
     if not isinstance(task.get("task"), str) or not isinstance(dataset, str):
         return None
-    if not dataset.strip() or dataset in LOCAL_FILE_LOADERS:
+    if not HUB_NAME.fullmatch(dataset) or dataset in LOCAL_FILE_LOADERS:
         return None
     config = task.get("dataset_name")
     split = task.get("test_split") or task.get("validation_split") or task.get("training_split")
     if not isinstance(config, str | None) or not isinstance(split, str | None):
         return None
     settings = task.get("dataset_kwargs") or {}
+    options = {key: settings[key] for key in FILE_SETTINGS if key in settings}
+    if _is_huge(options):
+        raise ValueError("the load settings are too large")
     return LoadSpec(
         dataset=dataset,
         config=config,
         split=split,
-        options={key: settings[key] for key in FILE_SETTINGS if key in settings},
+        options=options,
         source=path,
     )
+
+
+def _is_huge(value) -> bool:
+    """Count values, but stop early: YAML can repeat a small list billions of times."""
+    waiting, count = [value], 0
+    while waiting:
+        item = waiting.pop()
+        count += 1
+        if count > MAX_SETTINGS:
+            return True
+        if isinstance(item, dict):
+            waiting.extend(item.values())
+        elif isinstance(item, list):
+            waiting.extend(item)
+    return False
 
 
 def _with_includes(path: str, files: dict[str, bytes], parsed: dict[str, dict], seen: tuple = ()) -> dict:
