@@ -24,6 +24,7 @@ class Attempt:
     ok: bool
     error_type: str | None = None
     message: str | None = None
+    picked_config: str | None = None  # set when the task names no configuration
 
 
 @dataclass
@@ -60,6 +61,7 @@ class Check:
     error: str | None = None
     info: HubInfo = field(default_factory=HubInfo)
     alternative: Alternative | None = None  # set only if it loaded tonight
+    picked_config: str | None = None
 
 
 @dataclass
@@ -77,3 +79,4 @@ class Row:
     fingerprint: str | None
     data_changed_on: str | None
     alternative: Alternative | None
+    picked_config: str | None

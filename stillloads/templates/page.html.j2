@@ -53,20 +53,22 @@
 <pre>{{ row.error }}</pre>
 {% endif %}
 <h2>Repeat this test</h2>
-<pre>{{ row.spec | code }}</pre>
+<pre>{{ tested(row) | code }}</pre>
 {% if row.alternative %}
 <h2>Working alternative</h2>
 <pre>{{ row.alternative.spec | code }}</pre>
 <p>{{ alternative_note(row, row.alternative) }}</p>
 {% elif row.status in ("broken", "gone") %}
 <h2>Working alternative</h2>
-<p>None known yet.</p>
+<p>No working alternative known.</p>
 {% endif %}
-<p class="quiet">{{ row.status | capitalize }} since {{ row.since | day }}.
-{% if row.last_confirmed %}
-Last confirmed {{ row.last_confirmed | day }}.
+<p class="quiet">
+{% if row.status != "unsure" %}
+{{ row.status | capitalize }} since {{ row.since | day }}. Last confirmed {{ row.last_confirmed | day }}.
+{% elif row.last_confirmed %}
+Last clear answer {{ row.last_confirmed | day }}.
 {% else %}
-Not confirmed yet.
+No clear answer yet.
 {% endif %}
 {% if row.data_changed_on %}
 Data changed on {{ row.data_changed_on | day }}.

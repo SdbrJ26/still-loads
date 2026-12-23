@@ -130,3 +130,37 @@ def test_known_alternative_that_loads_is_offered(clock):
     known = {"org/d": Alternative(LoadSpec("org/copy"), "Used by someone")}
     [check] = run(clock, FakeLoads(org_d=[OLD_LOADER], org_copy=[OK]), alternatives=known)
     assert check.alternative == known["org/d"]
+
+
+def test_failed_details_lookup_does_not_stop_the_run(clock):
+    def info(name):
+        raise ValueError("cut off")
+
+    [check] = run(clock, FakeLoads(org_d=[OK]), info=info)
+    assert (check.verdict.status, check.info) == ("loads", HubInfo())
+
+
+def test_run_ends_at_its_deadline(clock):
+    """Every load is refused at once: this used to take 19 hours."""
+    names = [LoadSpec(f"org/{n}") for n in range(417)]
+    pacer = Pacer(deadline=5400, clock=clock.time, sleep=clock.sleep)
+    checks = run_checks(names, {}, pacer, attempt=lambda spec: LIMIT, info=lambda name: HubInfo())
+    assert clock.now <= 5400
+    assert {check.verdict.status for check in checks} == {"unsure"}
+    assert checks[-1].verdict.reason == "We ran out of time tonight"
+
+
+def test_datasets_checked_before_the_deadline_keep_their_answer(clock):
+    def slow(spec):
+        clock.now += 60
+        return OK
+
+    names = [LoadSpec(f"org/{n}") for n in range(20)]
+    pacer = Pacer(deadline=600, clock=clock.time, sleep=clock.sleep)
+    checks = run_checks(names, {}, pacer, attempt=slow, info=lambda name: HubInfo(), workers=1)
+    assert [check.verdict.status for check in checks] == ["loads"] * 10 + ["unsure"] * 10
+
+
+def test_picked_config_is_passed_on(clock):
+    [check] = run(clock, FakeLoads(org_d=[Attempt(True, picked_config="en")]))
+    assert check.picked_config == "en"

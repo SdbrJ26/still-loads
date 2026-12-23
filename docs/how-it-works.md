@@ -7,7 +7,13 @@ the same way lm-evaluation-harness would. We use the newest version of the
 library, an empty cache, and no account. The empty cache matters: the library
 can fall back to an old saved copy, which would hide a failure.
 
-The page shows the line of code for each test, so anyone can repeat it.
+The page shows the line of code for each test, so anyone can repeat it. A
+failure usually appears as soon as that line runs. To be sure that a dataset loads, also
+ask for its first row.
+
+Some tasks do not name a configuration, although the dataset has several. Then
+we pick the first one and read its first split. The line of code shows what we
+picked.
 
 ## What each status means
 
@@ -30,12 +36,21 @@ later the same night, again with an empty cache. Both attempts must give the
 same answer. If the second one loads, the dataset loads. If the two disagree,
 it is "unsure".
 
+## When Hugging Face has a problem
+
+The library sometimes treats a failed request as "this file does not exist" and
+then blames the dataset. So we watch every request. If one fails because of a
+server error or a lost connection, that attempt can never make a dataset
+broken, gone, or locked.
+
 ## The request limit
 
 Hugging Face allows 500 requests every five minutes without an account. One
 load needs about four. We stay under 450, which is why a full check takes a
 while. If we are limited anyway, we wait five minutes and try again. "Too many
 requests" says nothing about the dataset, so it can never make one "broken".
+
+A check stops after 90 minutes. Datasets it did not reach are "unsure".
 
 ## Unclear nights
 
@@ -46,11 +61,18 @@ If more than 5% of the datasets that loaded yesterday do not load tonight, the
 problem is probably ours, not theirs. Nothing new is published. The page keeps
 yesterday's results and says so, and a person decides what to do:
 
-1. Read `data/held.json` to see what happened.
+1. Read `data/held.txt`. It lists every dataset that did not load that night, and
+   the error.
 2. On GitHub, open Actions, then "Nightly check", then "Run workflow".
 3. Choose `approve` to publish the results, or `discard` to drop them.
 
 The very first results always wait for this review.
+
+## When we are wrong
+
+Add the dataset to `data/overrides.yml` and push. The page is rebuilt right away
+and shows the dataset as "unsure", under review. This also works for results
+that are still waiting for approval. Remove the line once the cause is fixed.
 
 ## Changed data
 

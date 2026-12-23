@@ -53,3 +53,14 @@ def test_short_name_gives_full_name(monkeypatch):
     monkeypatch.setattr(hub, "urlopen", answer)
     assert fetch_info("xnli") == HubInfo("facebook/xnli", 260451, fingerprint([A]))
     assert asked == ["https://huggingface.co/api/datasets/xnli?blobs=true"]
+
+
+@pytest.mark.parametrize("answer", [b"null", b"[]", b'"text"', b"{not json"])
+def test_unexpected_answer_gives_empty_info(monkeypatch, answer):
+    monkeypatch.setattr(hub, "urlopen", lambda request, timeout: io.BytesIO(answer))
+    assert fetch_info("org/data") == HubInfo()
+
+
+def test_answer_without_a_file_list_has_no_fingerprint(monkeypatch):
+    monkeypatch.setattr(hub, "urlopen", lambda request, timeout: io.BytesIO(b'{"id": "org/data", "downloads": 3}'))
+    assert fetch_info("org/data") == HubInfo("org/data", 3, None)

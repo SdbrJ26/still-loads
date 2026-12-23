@@ -1,5 +1,6 @@
 """Builds the list of datasets from lm-evaluation-harness task files."""
 
+import logging
 import posixpath
 import tarfile
 from typing import BinaryIO
@@ -11,6 +12,8 @@ from stillloads.models import LoadSpec
 TASKS = "lm_eval/tasks/"
 LOCAL_FILE_LOADERS = {"json", "csv", "parquet", "text", "arrow"}
 FILE_SETTINGS = ("data_files", "data_dir", "revision")
+
+log = logging.getLogger(__name__)
 
 
 class _TaskLoader(yaml.SafeLoader):
@@ -37,8 +40,11 @@ def specs_from_tasks(files: dict[str, bytes]) -> list[LoadSpec]:
     for path in sorted(files):
         if not path.endswith((".yaml", ".yml")):
             continue
-        task = _with_includes(path, files, parsed)
-        spec = _spec(task, path)
+        try:
+            spec = _spec(_with_includes(path, files, parsed), path)
+        except Exception as error:  # other people's files: skip what we cannot read
+            log.warning("Skipped %s: %s: %s", path, type(error).__name__, error)
+            continue
         if spec is None:
             continue
         current = chosen.get(spec.dataset)
@@ -58,11 +64,15 @@ def _spec(task: dict, path: str) -> LoadSpec | None:
         return None
     if not dataset.strip() or dataset in LOCAL_FILE_LOADERS:
         return None
+    config = task.get("dataset_name")
+    split = task.get("test_split") or task.get("validation_split") or task.get("training_split")
+    if not isinstance(config, str | None) or not isinstance(split, str | None):
+        return None
     settings = task.get("dataset_kwargs") or {}
     return LoadSpec(
         dataset=dataset,
-        config=task.get("dataset_name"),
-        split=task.get("test_split") or task.get("validation_split") or task.get("training_split"),
+        config=config,
+        split=split,
         options={key: settings[key] for key in FILE_SETTINGS if key in settings},
         source=path,
     )
@@ -85,8 +95,5 @@ def _with_includes(path: str, files: dict[str, bytes], parsed: dict[str, dict], 
 
 
 def _parse(content: bytes) -> dict:
-    try:
-        value = yaml.load(content, Loader=_TaskLoader)
-    except yaml.YAMLError:
-        return {}
+    value = yaml.load(content, Loader=_TaskLoader)
     return value if isinstance(value, dict) else {}

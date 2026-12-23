@@ -19,7 +19,10 @@ def fetch_info(dataset: str) -> HubInfo:
             answer = json.load(response)
     except (OSError, ValueError):  # includes HTTP errors, timeouts, and bad JSON
         return HubInfo()
-    return HubInfo(answer.get("id"), answer.get("downloads"), fingerprint(answer.get("siblings") or []))
+    if not isinstance(answer, dict):
+        return HubInfo()
+    files = answer.get("siblings")
+    return HubInfo(answer.get("id"), answer.get("downloads"), fingerprint(files) if files else None)
 
 
 def fingerprint(files: list[dict]) -> str:

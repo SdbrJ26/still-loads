@@ -1,4 +1,5 @@
 import csv
+import http.client
 import json
 
 import pytest
@@ -112,7 +113,7 @@ def test_approve_with_nothing_held_explains_itself(approved):
         cli.main(["approve"])
 
 
-@pytest.mark.parametrize("download", [OSError("no network"), {}])
+@pytest.mark.parametrize("download", [OSError("no network"), http.client.IncompleteRead(b""), RecursionError(), {}])
 def test_failed_list_download_keeps_old_list(project, monkeypatch, download, caplog):
     def fake():
         if isinstance(download, Exception):
@@ -163,7 +164,62 @@ def test_hand_picked_files_are_used(project, monkeypatch):
     cli.main(["check"])
     assert LoadSpec("org/extra", "en", source="extra.yml") in seen["specs"]
     assert seen["alternatives"]["org/1"].spec == LoadSpec("org/copy")
-    assert statuses(project / "held.json")["org/2"] == "unsure"
+
+
+def test_override_added_during_review_reaches_the_page(project, monkeypatch):
+    tonight(monkeypatch, broken=["org/3", "org/4"])
+    cli.main(["check"])
+    (project / "overrides.yml").write_text("- org/3")
+    cli.main(["approve"])
+    cli.main(["page"])
+    html = (cli.SITE / "index.html").read_text(encoding="utf-8")
+    assert 'data-name="org/3" data-status="unsure"' in html
+    assert 'data-name="org/4" data-status="broken"' in html
+
+
+def test_override_without_a_match_is_reported(approved, caplog):
+    (approved / "overrides.yml").write_text("- org/typo")
+    cli.main(["page"])
+    assert "org/typo" in caplog.text
+
+
+@pytest.mark.parametrize("name", ["extra", "alternatives", "overrides", "fixes"])
+def test_file_with_only_comments_counts_as_empty(project, monkeypatch, name):
+    (project / f"{name}.yml").write_text("# nothing here\n")
+    tonight(monkeypatch)
+    cli.main(["check"])
+    cli.main(["page"])
+
+
+@pytest.mark.parametrize(
+    "name,content",
+    [
+        ("overrides", "org/3"),
+        ("overrides", "- {dataset: org/3}"),
+        ("overrides", "- [unclosed"),
+        ("fixes", "- org/3"),
+        ("extra", "- org/3"),
+        ("extra", "- {config: en}"),
+        ("alternatives", "- {dataset: org/3}"),
+    ],
+)
+def test_wrong_file_is_rejected_before_the_check(project, monkeypatch, name, content):
+    (project / f"{name}.yml").write_text(content)
+    monkeypatch.setattr(cli, "run_checks", lambda *args: pytest.fail("the check should not start"))
+    with pytest.raises(SystemExit, match=f"{name}.yml"):
+        cli.main(["check"])
+
+
+def test_real_hand_edited_files_are_valid():
+    cli.read_settings()
+
+
+def test_held_report_explains_the_night(approved, monkeypatch):
+    tonight(monkeypatch, broken=["org/3", "org/4"])
+    cli.main(["check"])
+    assert "org/4" in (approved / "held.txt").read_text(encoding="utf-8")
+    cli.main(["discard"])
+    assert not (approved / "held.txt").exists()
 
 
 def test_page_before_and_after_first_results(project, monkeypatch):

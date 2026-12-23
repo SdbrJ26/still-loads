@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from stillloads.models import Alternative, Check, HubInfo, LoadSpec, Row, Verdict
-from stillloads.results import changes, is_bad_night, load, merge, save
+from stillloads.results import changes, is_bad_night, load, merge, put_under_review, report, save
 
 YESTERDAY, TODAY = "2026-12-23", "2026-12-24"
 LOADS = Verdict("loads")
@@ -14,11 +14,11 @@ def check(name="org/d", verdict=LOADS, error=None, info=HubInfo("org/d", 10, "f1
 
 
 def yesterday(*checks):
-    return merge([], list(checks), set(), YESTERDAY)
+    return merge([], list(checks), YESTERDAY)
 
 
-def tonight(previous, *checks, overrides=()):
-    return merge(previous, list(checks), set(overrides), TODAY)
+def tonight(previous, *checks):
+    return merge(previous, list(checks), TODAY)
 
 
 def test_new_dataset_gets_a_full_row():
@@ -27,7 +27,7 @@ def test_new_dataset_gets_a_full_row():
     assert row == Row(
         spec=LoadSpec("org/d"), status="broken", reason=BROKEN.reason, error="no files",
         since=YESTERDAY, last_confirmed=YESTERDAY, full_name="org/d", downloads=10,
-        fingerprint="f1", data_changed_on=None, alternative=copy,
+        fingerprint="f1", data_changed_on=None, alternative=copy, picked_config=None,
     )
 
 
@@ -51,7 +51,7 @@ def test_since_moves_only_when_status_changes():
 def test_data_change_is_marked_and_remembered():
     [row] = tonight(yesterday(check()), check(info=HubInfo("org/d", 10, "f2")))
     assert (row.fingerprint, row.data_changed_on) == ("f2", TODAY)
-    [later] = merge([row], [check(info=HubInfo("org/d", 10, "f2"))], set(), "2026-12-25")
+    [later] = merge([row], [check(info=HubInfo("org/d", 10, "f2"))], "2026-12-25")
     assert later.data_changed_on == TODAY
 
 
@@ -60,9 +60,28 @@ def test_missing_details_keep_the_old_ones():
     assert (row.fingerprint, row.data_changed_on, row.downloads) == ("f1", None, 10)
 
 
-def test_override_forces_unsure():
-    [row] = tonight(yesterday(check(verdict=BROKEN)), check(verdict=BROKEN), overrides=["org/d"])
-    assert (row.status, row.reason) == ("unsure", "Under review after a report")
+def test_picked_config_is_kept_on_an_unclear_night():
+    before = yesterday(replace(check(), picked_config="en"))
+    assert before[0].picked_config == "en"
+    assert tonight(before, check(verdict=UNSURE))[0].picked_config == "en"
+
+
+def test_under_review_hides_the_claim():
+    copy = Alternative(LoadSpec("org/copy"), "Used by someone")
+    rows = yesterday(check("org/a", BROKEN, "no files", alternative=copy), check("org/b", BROKEN))
+    shown = put_under_review(rows, {"org/a"})
+    assert (shown[0].status, shown[0].reason) == ("unsure", "Under review after a report")
+    assert (shown[0].error, shown[0].alternative) == (None, None)
+    assert shown[1] == rows[1]
+    assert rows[0].status == "broken"  # the saved result is not rewritten
+
+
+def test_report_shows_what_really_happened_tonight():
+    text = report([check("org/a"), check("org/b", UNSURE, "no answer"), check("org/c", BROKEN, "no files")])
+    assert "1 loads, 1 broken, 1 unsure" in text
+    assert "org/b" in text and "no answer" in text
+    assert "org/c" in text and "no files" in text
+    assert "org/a" not in text
 
 
 def test_removed_dataset_leaves_the_list():

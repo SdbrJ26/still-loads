@@ -21,14 +21,25 @@ OFFER_ALTERNATIVE = ("broken", "gone")
 log = logging.getLogger(__name__)
 
 
-class Pacer:
-    """Keeps requests under `limit` in any `window` seconds, across threads."""
+class OutOfTime(Exception):
+    """The run reached its time limit."""
 
-    def __init__(self, limit: int = 450, window: float = 300, clock=time.monotonic, sleep=time.sleep):
+
+class Pacer:
+    """Keeps requests under `limit` in any `window` seconds, across threads.
+
+    After `deadline` seconds it raises OutOfTime instead of allowing more. The
+    nightly job is stopped after 120 minutes, and a stopped job saves nothing.
+    """
+
+    def __init__(
+        self, limit: int = 450, window: float = 300, deadline: float = 90 * 60, clock=time.monotonic, sleep=time.sleep
+    ):
         self.limit = limit
         self.window = window
         self.clock = clock
         self._sleep = sleep
+        self._end = clock() + deadline
         self._lock = threading.Lock()
         self._spent: deque[tuple[float, int]] = deque()
         self._last_cooldown: float | None = None
@@ -38,12 +49,14 @@ class Pacer:
         with self._lock:
             while True:
                 now = self.clock()
+                if now >= self._end:
+                    raise OutOfTime
                 while self._spent and now - self._spent[0][0] >= self.window:
                     self._spent.popleft()
                 if sum(used for _, used in self._spent) + cost <= self.limit:
                     self._spent.append((now, cost))
                     return
-                self._sleep(self.window - (now - self._spent[0][0]))
+                self._wait(self.window - (now - self._spent[0][0]))
 
     def cooldown(self, started: float) -> None:
         """Wait a full window after a request-limit error.
@@ -55,8 +68,13 @@ class Pacer:
             if self._last_cooldown is not None and self._last_cooldown > started:
                 return
             log.info("Hugging Face limited our requests, waiting %d seconds", self.window)
-            self._sleep(self.window)
+            self._wait(self.window)
             self._last_cooldown = self.clock()
+
+    def _wait(self, seconds: float) -> None:
+        if self.clock() + seconds > self._end:
+            raise OutOfTime
+        self._sleep(seconds)
 
 
 def run_checks(
@@ -68,21 +86,26 @@ def run_checks(
     workers: int = 4,
 ) -> list[Check]:
     def load(spec: LoadSpec) -> Attempt:
-        for remaining in reversed(range(MAX_TRIES)):
-            pacer.spend(LOAD_COST)
-            started = pacer.clock()
-            try:
+        try:
+            for remaining in reversed(range(MAX_TRIES)):
+                pacer.spend(LOAD_COST)
+                started = pacer.clock()
                 result = attempt(spec)
-            except Exception as error:  # one bad dataset must not stop the run
-                result = Attempt(False, type(error).__name__, str(error))
-            if not hit_request_limit(result) or not remaining:
-                break
-            pacer.cooldown(started)
-        return result
+                if not hit_request_limit(result) or not remaining:
+                    break
+                pacer.cooldown(started)
+            return result
+        except OutOfTime:
+            return Attempt(False, "OutOfTime", "the run reached its time limit")
+        except Exception as error:  # one bad dataset must not stop the run
+            return Attempt(False, type(error).__name__, str(error))
 
     def look_up(spec: LoadSpec) -> HubInfo:
-        pacer.spend(INFO_COST)
-        return info(spec.dataset)
+        try:
+            pacer.spend(INFO_COST)
+            return info(spec.dataset)
+        except Exception:  # details are nice to have, the run is not
+            return HubInfo()
 
     def add_alternative(check: Check) -> None:
         candidate = alternatives.get(check.spec.dataset) or _full_name(check)
@@ -95,7 +118,7 @@ def run_checks(
         log.info("Reading dataset details")
         details = list(pool.map(look_up, specs))
         checks = [
-            Check(spec, classify(result), result.message, detail)
+            Check(spec, classify(result), result.message, detail, picked_config=result.picked_config)
             for spec, result, detail in zip(specs, first, details)
         ]
         doubtful = [check for check in checks if check.verdict.status in NEEDS_SECOND_ATTEMPT]
@@ -113,6 +136,7 @@ def _confirm(check: Check, second: Attempt) -> None:
     verdict = classify(second)
     if verdict.status == "loads":
         check.verdict, check.error = verdict, None
+        check.picked_config = second.picked_config
     elif verdict != check.verdict:
         check.verdict = Verdict("unsure", "Two attempts gave different results")
         check.error = second.message

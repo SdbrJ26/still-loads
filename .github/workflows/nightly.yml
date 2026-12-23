@@ -3,61 +3,111 @@ name: Nightly check
 on:
   schedule:
     - cron: "17 3 * * *" # away from the start of the hour, when GitHub is busiest
+  push: # shows a new override or fix link without waiting for the night
+    branches: [main]
+    paths: [data/overrides.yml, data/fixes.yml]
   workflow_dispatch:
     inputs:
       action:
-        description: Run a check, or decide about results that are waiting for review
+        description: Run a check, decide about results that wait for review, or rebuild the page
         type: choice
-        options: [check, approve, discard]
+        options: [check, approve, discard, page]
         default: check
 
-permissions:
-  contents: write # saves the results in this repository
-  pages: write
-  id-token: write # required by GitHub Pages
+permissions: {}
 
 concurrency:
   group: nightly
   cancel-in-progress: false
 
+env:
+  ACTION: ${{ github.event_name == 'push' && 'page' || inputs.action || 'check' }}
+
 jobs:
-  update:
+  # Reads data and files written by strangers, so it cannot write anything.
+  check:
+    if: github.event_name == 'schedule' || inputs.action == 'check'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    env:
-      ACTION: ${{ inputs.action || 'check' }}
+    timeout-minutes: 120 # the check itself stops after 90
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-
       - name: Use the newest datasets library
         run: uv sync --upgrade-package datasets
-
       - name: Refresh the dataset list on Sundays
-        if: env.ACTION == 'check'
+        continue-on-error: true
         run: |
           if [ ! -f data/datasets.json ] || [ "$(date -u +%u)" = 7 ]; then
             uv run --no-sync python -m stillloads.cli refresh-list
           fi
+      - name: Check every dataset
+        run: uv run --no-sync python -m stillloads.cli check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results
+          if-no-files-found: error
+          path: |
+            data/datasets.json
+            data/status.json
+            data/changes.csv
+            data/held.json
+            data/held.txt
 
-      - name: Check, approve, or discard
-        run: uv run --no-sync python -m stillloads.cli "$ACTION"
+  publish:
+    needs: check
+    if: always() && (needs.check.result == 'success' || needs.check.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # saves the results in this repository
+      pages: write
+      id-token: write # required by GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # The branch as it is now, not as it was when the check started.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Remove the old results
+        if: env.ACTION == 'check'
+        run: rm -f data/datasets.json data/status.json data/changes.csv data/held.json data/held.txt
+      - name: Add the new results
+        if: env.ACTION == 'check'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: results
+          path: data
+      - name: Approve or discard
+        if: env.ACTION == 'approve' || env.ACTION == 'discard'
+        run: uv run --locked python -m stillloads.cli "$ACTION"
 
       - name: Save the results
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          git diff --cached --quiet || git commit -m "results: $ACTION $(date -u +%F)"
-          git push
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "results: $ACTION $(date -u +%F)"
+          for try in 1 2 3; do
+            if git pull --rebase && git push; then exit 0; fi
+            sleep 5
+          done
+          exit 1
 
       # GitHub does not start other workflows from its own commits,
       # so the page has to be published here.
       - name: Build the page
-        run: uv run --no-sync python -m stillloads.cli page
+        run: uv run --locked python -m stillloads.cli page
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

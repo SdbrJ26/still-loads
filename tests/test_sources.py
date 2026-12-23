@@ -1,5 +1,9 @@
 import io
+import json
 import tarfile
+from dataclasses import asdict
+
+import pytest
 
 from stillloads.models import LoadSpec
 from stillloads.sources import combine, read_archive, specs_from_tasks
@@ -64,6 +68,27 @@ def test_bad_yaml_and_self_include_do_not_stop_the_rest():
         T + "e.yaml": b"task: e\ndataset_path: ''\n",
     }
     assert [spec.dataset for spec in specs_from_tasks(files)] == ["org/good"]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "include: 5",
+        "include: yes",
+        "released: 2026-13-45",
+        "task: x\ndataset_path: org/x\ndataset_kwargs: text",
+        "task: x\ndataset_path: org/x\ndataset_kwargs: [a, b]",
+        "task: x\ndataset_path: org/x\ndataset_name: 2026-01-01",
+        "task: x\ndataset_path: org/x\ntest_split: [a]",
+        "a: " + "[" * 5000,
+    ],
+    ids=lambda content: content[:30],
+)
+def test_malformed_file_is_skipped(content):
+    files = {T + "bad.yaml": content.encode(), T + "good.yaml": b"task: g\ndataset_path: org/good\n"}
+    specs = specs_from_tasks(files)
+    assert "org/good" in [spec.dataset for spec in specs]
+    json.dumps([asdict(spec) for spec in specs])  # can be saved
 
 
 def test_extra_wins_over_tasks():

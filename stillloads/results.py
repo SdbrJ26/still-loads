@@ -1,23 +1,49 @@
 """Combines tonight's checks with yesterday's page, and saves the result."""
 
 import json
+from collections import Counter
 from dataclasses import asdict, replace
 from pathlib import Path
+from typing import get_args
 
-from stillloads.models import Alternative, Check, LoadSpec, Row
+from stillloads.models import Alternative, Check, LoadSpec, Row, Status
 
 BAD_NIGHT_PERCENT = 5
 
 
-def merge(previous: list[Row], checks: list[Check], overrides: set[str], today: str) -> list[Row]:
+def merge(previous: list[Row], checks: list[Check], today: str) -> list[Row]:
     old_rows = {row.spec.dataset: row for row in previous}
     rows = []
     for check in checks:
         old = old_rows.get(check.spec.dataset)
         if old and not _same_settings(old.spec, check.spec):
             old = None  # a different question, so earlier answers do not apply
-        rows.append(_row(old, check, check.spec.dataset in overrides, today))
+        rows.append(_row(old, check, today))
     return rows
+
+
+def put_under_review(rows: list[Row], names: set[str]) -> list[Row]:
+    """Take back the claim about datasets with a reported mistake.
+
+    This happens when the page is built, so it applies at once to any results,
+    and the saved results keep what the check really found.
+    """
+    return [
+        replace(row, status="unsure", reason="Under review after a report", error=None, alternative=None)
+        if row.spec.dataset in names
+        else row
+        for row in rows
+    ]
+
+
+def report(checks: list[Check]) -> str:
+    """Tonight's raw results in plain text, for the person who reviews them."""
+    counts = Counter(check.verdict.status for check in checks)
+    lines = ["Tonight: " + ", ".join(f"{counts[status]} {status}" for status in get_args(Status) if counts[status])]
+    for check in sorted(checks, key=lambda check: (check.verdict.status, check.spec.dataset)):
+        if check.verdict.status != "loads":
+            lines += ["", f"{check.verdict.status}: {check.spec.dataset}", f"  {check.verdict.reason}", f"  {check.error}"]
+    return "\n".join(lines) + "\n"
 
 
 def is_bad_night(previous: list[Row], checks: list[Check]) -> bool:
@@ -62,14 +88,14 @@ def load(path: Path) -> dict:
     return content
 
 
-def _row(old: Row | None, check: Check, under_review: bool, today: str) -> Row:
+def _row(old: Row | None, check: Check, today: str) -> Row:
     status, reason, error = check.verdict.status, check.verdict.reason, check.error
     last_confirmed: str | None = today
-    if under_review:
-        status, reason, error = "unsure", "Under review after a report", None
+    picked_config = check.picked_config
     if status == "unsure":
         last_confirmed = old.last_confirmed if old else None
-        if old and old.status != "unsure" and not under_review:
+        if old and old.status != "unsure":
+            picked_config = old.picked_config
             status, reason, error = old.status, old.reason, old.error
 
     fingerprint = check.info.fingerprint or (old.fingerprint if old else None)
@@ -91,6 +117,7 @@ def _row(old: Row | None, check: Check, under_review: bool, today: str) -> Row:
         fingerprint=fingerprint,
         data_changed_on=changed_on,
         alternative=check.alternative,
+        picked_config=picked_config,
     )
 
 

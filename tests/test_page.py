@@ -12,7 +12,7 @@ def row(name="org/d", status="loads", downloads=10, **changes):
     values = dict(
         spec=LoadSpec(name), status=status, reason="", error=None, since="2026-12-23",
         last_confirmed="2026-12-24", full_name=name, downloads=downloads, fingerprint="f",
-        data_changed_on=None, alternative=None,
+        data_changed_on=None, alternative=None, picked_config=None,
     )
     return Row(**{**values, **changes})
 
@@ -104,6 +104,23 @@ def test_alternative_says_what_was_and_was_not_checked():
 def test_extra_settings_are_mentioned():
     spec = LoadSpec("org/d", options={"revision": "r"})
     assert "Loaded with extra settings" in text(render(results(row(spec=spec)), {}, REPO))
+
+
+def test_code_line_shows_the_configuration_we_picked():
+    # The task named a split but no configuration. We picked "en" and read its first split.
+    html = render(results(row(spec=LoadSpec("org/d", split="test"), picked_config="en")), {}, REPO)
+    assert 'load_dataset("org/d", "en", streaming=True)' in text(html)
+
+
+def test_missing_alternative_is_not_called_unknown():
+    page = text(render(results(row(status="broken")), {}, REPO))
+    assert "No working alternative known." in page
+
+
+def test_unsure_row_does_not_claim_a_start_date():
+    page = text(render(results(row(status="unsure", last_confirmed=None)), {}, REPO))
+    assert "Unsure since" not in page
+    assert "No clear answer yet." in page
 
 
 def test_page_says_ai_wrote_the_code():

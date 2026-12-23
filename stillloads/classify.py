@@ -9,6 +9,13 @@ import re
 
 from stillloads.models import Attempt, Verdict
 
+# Errors named by our own code. None of them says anything about the dataset.
+OUR_ERRORS = {
+    "Timeout": "Took too long to answer",
+    "ServerTrouble": "Hugging Face had a problem during the test",
+    "OutOfTime": "We ran out of time tonight",
+}
+
 REQUEST_LIMIT = re.compile(r"\b429\b|too many requests|rate limit", re.IGNORECASE)
 
 # Text in the error message -> what it means.
@@ -27,6 +34,8 @@ RULES = [
      Verdict("broken", "The named split no longer exists")),
     ("No (supported) data files found",
      Verdict("broken", "Its data files are missing")),
+    ("Unable to find 'hf://datasets/",
+     Verdict("broken", "Its settings name a data file that does not exist")),
 ]
 
 
@@ -39,8 +48,8 @@ def classify(attempt: Attempt) -> Verdict:
         return Verdict("loads")
     if hit_request_limit(attempt):  # must stay first: a limit is never "broken"
         return Verdict("unsure", "Hugging Face limited our requests")
-    if attempt.error_type == "Timeout":
-        return Verdict("unsure", "Took too long to answer")
+    if attempt.error_type in OUR_ERRORS:
+        return Verdict("unsure", OUR_ERRORS[attempt.error_type])
     message = attempt.message or ""
     for text, verdict in RULES:
         if text in message:

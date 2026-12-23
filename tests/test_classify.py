@@ -18,6 +18,13 @@ CASES = [
      "broken", "The named split no longer exists"),
     (False, "DataFilesNotFoundError", "No (supported) data files found in Kokolipa/github-issues",
      "broken", "Its data files are missing"),
+    (False, "FileNotFoundError",
+     "Couldn't find any data file at ~/proxectonos/galcola. Couldn't find 'proxectonos/galcola' on the "
+     "Hugging Face Hub either: FileNotFoundError: Unable to find 'hf://datasets/proxectonos/galcola@93093b/dev.tsv' "
+     "with any supported extension ['.csv', '.tsv']",
+     "broken", "Its settings name a data file that does not exist"),
+    (False, "FileNotFoundError", "Unable to find '/tmp/still-loads/dev.tsv' with any supported extension",
+     "unsure", "An error we have not seen before"),
     (False, "DatasetNotFoundError",
      "Dataset 'Idavidrein/gpqa' is a gated dataset on the Hub. You must be authenticated to access it.",
      "locked", "Needs access approval from the owner"),
@@ -33,6 +40,10 @@ CASES = [
      "Repository id must be 'namespace/name', got 'anli'.",
      "broken", "Uses an old short name the current library rejects"),
     (False, "Timeout", "no answer after 120 seconds", "unsure", "Took too long to answer"),
+    (False, "RequestLimit", "429 Too Many Requests", "unsure", "Hugging Face limited our requests"),
+    (False, "ServerTrouble", "HTTP 503, then: BuilderConfig 'main' not found",
+     "unsure", "Hugging Face had a problem during the test"),
+    (False, "OutOfTime", "the run reached its time limit", "unsure", "We ran out of time tonight"),
     (False, "KeyError", "'something new'", "unsure", "An error we have not seen before"),
 ]
 

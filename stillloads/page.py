@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -44,6 +45,7 @@ def render(results: dict | None, fixes: dict[str, str], repo: str) -> str:
         mistake_link=lambda row: _mistake_link(row, repo),
         dataset_link=lambda name: f"https://huggingface.co/datasets/{quote(name)}",
         alternative_note=_alternative_note,
+        tested=_tested,
     )
 
 
@@ -52,6 +54,13 @@ def build(out_dir: Path, results: dict | None, fixes: dict[str, str], repo: str)
     (out_dir / "index.html").write_text(render(results, fixes, repo), encoding="utf-8", newline="\n")
     for name in ("page.css", "page.js"):
         shutil.copyfile(STATIC / name, out_dir / name)
+
+
+def _tested(row: Row) -> LoadSpec:
+    """What we really loaded. When we pick the configuration, we read its first split."""
+    if row.picked_config is None:
+        return row.spec
+    return replace(row.spec, config=row.picked_config, split=None)
 
 
 def _position(row: Row) -> tuple:

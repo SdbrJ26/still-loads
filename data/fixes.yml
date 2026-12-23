@@ -1,4 +1,3 @@
 # Links to fixes and reports sent to other projects.
-# Replace {} with one line per dataset, for example:
+# One line per dataset. The page updates as soon as this is pushed.
 #   org/dataset: https://github.com/owner/project/pull/1
-{}
