@@ -73,8 +73,9 @@ The first full run had 8 "unsure" results.
 
 ## Known limits
 
-- The nightly job has been checked against GitHub's file format, but has not run
-  on GitHub yet.
+- On 23 December 2026 the nightly job ran on GitHub for the first time, started
+  by hand. It gave the same result as our own computer for all 417 datasets. A
+  run started by the schedule had not happened yet on that day.
 - A split written as `test[:1]` would be reported as missing. No dataset on the
   list uses this.
 
