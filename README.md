@@ -2,6 +2,8 @@
 
 Can you still load this AI benchmark? Still Loads checks every night.
 
+**[See the results](https://sdbrj26.github.io/still-loads/)**
+
 AI researchers score models on shared datasets, mostly hosted on Hugging Face.
 Datasets stop loading when the loading library changes, when an owner deletes
 them, or when access is restricted. People usually find out when their own run
