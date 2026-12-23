@@ -83,10 +83,20 @@ def test_bad_night_and_first_run_messages():
     assert "Last check finished 24 December 2026, 03:42 UTC" in normal
 
 
-def test_fix_link_and_data_changed_date_are_shown():
-    html = render(results(row(data_changed_on="2026-12-20")), {"org/d": "https://github.com/o/r/pull/1"}, REPO)
-    assert 'href="https://github.com/o/r/pull/1"' in html
-    assert "Data changed on 20 December 2026" in text(html)
+def test_data_changed_date_is_shown():
+    assert "Data changed on 20 December 2026" in text(render(results(row(data_changed_on="2026-12-20")), {}, REPO))
+
+
+def test_link_to_work_by_other_people():
+    fix, issue = "https://github.com/o/r/pull/1", "https://github.com/o/r/issues/2"
+    html = render(results(row("a/x", "broken"), row("a/y", "gone")), {"a/x": fix, "a/y": issue}, REPO)
+    assert f'<a href="{fix}">Fix proposed</a>' in html
+    assert f'<a href="{issue}">Already reported</a>' in html
+
+
+def test_link_disappears_once_the_dataset_loads():
+    link = "https://github.com/o/r/pull/1"
+    assert link not in render(results(row("a/x", "loads")), {"a/x": link}, REPO)
 
 
 def test_alternative_says_what_was_and_was_not_checked():

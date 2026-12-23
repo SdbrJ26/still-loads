@@ -75,8 +75,8 @@ Data changed on {{ row.data_changed_on | day }}.
 {% endif %}
 </p>
 <p class="links">
-{% if row.spec.dataset in fixes %}
-<a href="{{ fixes[row.spec.dataset] }}">Fix sent</a>
+{% if row.spec.dataset in fixes and row.status != "loads" %}
+<a href="{{ fixes[row.spec.dataset] }}">{{ "Fix proposed" if "/pull/" in fixes[row.spec.dataset] else "Already reported" }}</a>
 {% endif %}
 <a href="{{ dataset_link(row.spec.dataset) }}">Dataset page</a>
 <a href="{{ mistake_link(row) }}">Report a mistake</a>

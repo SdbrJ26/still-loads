@@ -1,3 +1,36 @@
-# Links to fixes and reports sent to other projects.
-# One line per dataset. The page updates as soon as this is pushed.
-#   org/dataset: https://github.com/owner/project/pull/1
+# Fixes and reports by anyone, so that nobody does the same work twice.
+# One line per dataset. The page updates as soon as this is pushed, and hides
+# the link once the dataset loads again. Checked by hand on 23 December 2026.
+asi/wikitext_fr: https://github.com/EleutherAI/lm-evaluation-harness/pull/4712
+baber/logiqa2: https://github.com/EleutherAI/lm-evaluation-harness/pull/4328
+bigbio/pubmed_qa: https://github.com/EleutherAI/lm-evaluation-harness/pull/3649
+CogComp/mc_taco: https://github.com/EleutherAI/lm-evaluation-harness/pull/4327
+csebuetnlp/xlsum: https://github.com/EleutherAI/lm-evaluation-harness/pull/4681
+EleutherAI/advanced_ai_risk: https://github.com/EleutherAI/lm-evaluation-harness/pull/4708
+EleutherAI/hendrycks_ethics: https://github.com/EleutherAI/lm-evaluation-harness/pull/4812
+EleutherAI/logiqa: https://github.com/EleutherAI/lm-evaluation-harness/pull/4330
+EleutherAI/mutual: https://github.com/EleutherAI/lm-evaluation-harness/pull/4951
+EleutherAI/persona: https://github.com/EleutherAI/lm-evaluation-harness/pull/4709
+EleutherAI/sycophancy: https://github.com/EleutherAI/lm-evaluation-harness/pull/4326
+EleutherAI/unscramble: https://github.com/EleutherAI/lm-evaluation-harness/pull/4329
+facebook/mlqa: https://github.com/EleutherAI/lm-evaluation-harness/pull/4853
+fixie-ai/endpointing-audio: https://github.com/EleutherAI/lm-evaluation-harness/issues/3955
+HAERAE-HUB/csatqa: https://github.com/EleutherAI/lm-evaluation-harness/pull/4121
+haonan-li/cmmlu: https://github.com/EleutherAI/lm-evaluation-harness/pull/4949
+Hennara/aexams: https://github.com/EleutherAI/lm-evaluation-harness/pull/4478
+IWSLT/iwslt2017: https://github.com/EleutherAI/lm-evaluation-harness/pull/4951
+loubnabnl/humaneval_infilling: https://github.com/EleutherAI/lm-evaluation-harness/pull/4746
+masakhane/afriqa-gold-passages: https://github.com/EleutherAI/lm-evaluation-harness/pull/4950
+masakhane/mafand: https://github.com/EleutherAI/lm-evaluation-harness/pull/4945
+masakhane/masakhaner-x: https://github.com/EleutherAI/lm-evaluation-harness/pull/4947
+miulab/tmlu: https://github.com/EleutherAI/lm-evaluation-harness/issues/3985
+orai-nlp/basqueGLUE: https://github.com/EleutherAI/lm-evaluation-harness/pull/4951
+orange_sum: https://github.com/EleutherAI/lm-evaluation-harness/pull/4951
+paws-x: https://github.com/EleutherAI/lm-evaluation-harness/pull/4627
+proxectonos/galcola: https://github.com/EleutherAI/lm-evaluation-harness/pull/4804
+proxectonos/parafrases_gl: https://github.com/EleutherAI/lm-evaluation-harness/pull/4804
+proxectonos/summarization_gl: https://github.com/EleutherAI/lm-evaluation-harness/pull/4804
+proxectonos/xstorycloze_gl: https://github.com/EleutherAI/lm-evaluation-harness/pull/4804
+Rakuten/JGLUE: https://github.com/EleutherAI/lm-evaluation-harness/pull/4834
+tyouisen/aclue: https://github.com/EleutherAI/lm-evaluation-harness/pull/4360
+xnli: https://github.com/EleutherAI/lm-evaluation-harness/pull/4627
