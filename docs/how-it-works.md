@@ -29,6 +29,21 @@ Only errors on a short list in
 [classify.py](../stillloads/classify.py) can make a dataset broken, gone, or
 locked. A new kind of error is "unsure" until a person has looked at it.
 
+Every dataset goes through the same questions:
+
+```mermaid
+flowchart TD
+    accTitle: How one dataset gets its status
+    accDescr: If the first row loads, the status is loads. An error that is not on the short list gives unsure. Only a listed error that happens twice for the same reason gives broken, gone, or locked.
+    first{"Did the first<br>row load?"} -- Yes --> loads["Loads"]
+    first -- No --> known{"Is the error on<br>our short list?"}
+    known -- No --> unsure["Unsure"]
+    known -- Yes --> second{"Second try:<br>same reason?"}
+    second -- "No, it loaded" --> loads
+    second -- "No, something else" --> unsure
+    second -- Yes --> bad["Broken, gone, or locked"]
+```
+
 ## The twice rule
 
 One failure proves little. Every broken, gone, or locked dataset is tried again
@@ -97,6 +112,45 @@ date may not be comparable.
 
 An alternative is shown only if it loaded the same night. We do not compare its
 contents with the original, unless it is the same dataset under its full name.
+
+## The whole system
+
+Orange boxes are kept or decided by a person. The rest runs by itself. The part
+that reads other people's data cannot change anything.
+
+```mermaid
+flowchart TD
+    accTitle: The whole system
+    accDescr: Lists of datasets feed a check job that cannot write anything. A second job saves the results and builds the page. A person decides about bad nights and corrects mistakes that visitors report.
+    tasks["Task files of<br>lm-evaluation-harness"] --> list
+    extra["Hand-picked list"]:::person --> list
+    subgraph check ["Check job: can read, cannot write"]
+        list["Combined list"] --> pace["Stay under the<br>request limit"]
+        pace --> try["Load the first row<br>empty cache, no account"]
+        try -- "limit reached:<br>wait, try again" --> pace
+        try -- "error on our short list" --> second["Second try<br>later that night"]
+        try -- "loaded, or unclear error" --> compare
+        second -- "same reason again" --> copy["Look for a<br>working copy"]
+        second -- "different answer" --> compare
+        copy --> compare{"Did more than 5%<br>newly fail?"}
+        list --> details["Read downloads and<br>data fingerprint"]
+        details --> compare
+    end
+    copies["Known copies"]:::person --> copy
+    compare -- No --> save
+    compare -- Yes --> hold["A person approves<br>or discards"]:::person
+    subgraph publish ["Publish job: can write"]
+        save["Save the results"] --> build["Build the page"]
+    end
+    hold -- approved --> save
+    build --> page["Web page"]
+    page --> report["Visitors report<br>mistakes"]
+    report --> fix["A person corrects<br>the row"]:::person
+    fix --> build
+    style check fill:none,stroke:#888888,stroke-dasharray:4 4
+    style publish fill:none,stroke:#888888,stroke-dasharray:4 4
+    classDef person fill:#FAC775,stroke:#854F0B,color:#412402
+```
 
 ## What we do not check
 

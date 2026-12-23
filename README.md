@@ -14,6 +14,25 @@ It covers the datasets used by the tasks in
 [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness),
 plus a few well-known ones listed in [data/extra.yml](data/extra.yml).
 
+## One night
+
+```mermaid
+flowchart TD
+    accTitle: One night of Still Loads
+    accDescr: GitHub starts the check, every dataset is loaded and given a status. A normal night is published by itself. A bad night waits for a person.
+    start["GitHub starts the check"] --> load["Load the first row<br>of every dataset"]
+    load --> status["Give each one a status"]
+    status --> compare{"Did more than 5%<br>newly fail?"}
+    compare -- No --> publish["Publish the results"]
+    compare -- Yes --> hold["A person approves<br>or discards them"]:::person
+    publish --> page["Web page"]
+    hold -- approved --> page
+    classDef person fill:#FAC775,stroke:#854F0B,color:#412402
+```
+
+The orange box is the only step that waits for a person.
+[How it works](docs/how-it-works.md) has two more drawings.
+
 ## AI wrote this code
 
 A person directs the project, reviews its results, and sends every report. AI
