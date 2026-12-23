@@ -77,3 +77,24 @@ The first full run had 8 "unsure" results.
   on GitHub yet.
 - A split written as `test[:1]` would be reported as missing. No dataset on the
   list uses this.
+
+## 23 December 2026: results before launch
+
+Two full runs of 417 datasets gave the same answers, apart from the three image
+datasets fixed in between. The datasets that did not load were then checked once
+more with the final code.
+
+| Status | Datasets |
+|---|---|
+| Loads | 364 |
+| Broken | 40 |
+| Locked | 10 |
+| Gone | 2 |
+| Unsure | 1 |
+
+Of the 40 broken datasets, 33 come from the lm-evaluation-harness task files.
+The other 7 are on the hand-picked list.
+
+The project's owner then compared 20 rows of the page with what the library
+says: 12 broken, 2 gone, 2 locked, 1 unsure, and 3 that load. All 20 matched. The
+sample was chosen to include every status, so it does not measure an error rate.
