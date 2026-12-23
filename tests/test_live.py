@@ -13,6 +13,7 @@ KNOWN = [
     (LoadSpec("openai/gsm8k", "main", "test"), "loads"),
     (LoadSpec("ybisk/piqa"), "broken"),
     (LoadSpec("xnli", "en", "test"), "broken"),
+    (LoadSpec("proxectonos/galcola", split="test"), "broken"),
     (LoadSpec("Idavidrein/gpqa"), "locked"),
     (LoadSpec("miulab/tmlu"), "gone"),
 ]

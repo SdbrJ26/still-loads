@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from stillloads.models import Attempt, LoadSpec
-from stillloads.worker import describe, hide_local_paths, require_supported, run_attempt, settle
+from stillloads.worker import describe, hide_local_paths, is_trouble, require_supported, run_attempt, settle
 
 SPEC = LoadSpec("org/data")
 
@@ -115,6 +115,25 @@ def test_request_limit_is_reported_at_once():
     finally:
         server.shutdown()
     assert attempt == Attempt(False, "RequestLimit", "429 Too Many Requests")
+
+
+@pytest.mark.parametrize(
+    "host,status,expected",
+    [
+        ("huggingface.co", 200, False),
+        ("huggingface.co", 401, False),  # the real answer for a deleted dataset
+        ("huggingface.co", 404, False),  # the real answer for a missing file
+        ("huggingface.co", 403, True),
+        ("huggingface.co", 503, True),
+        ("huggingface.co", None, True),  # no connection
+        ("cdn.example.org", 500, True),
+        # The preview service is optional: the library carries on without it.
+        ("datasets-server.huggingface.co", 501, False),
+        ("datasets-server.huggingface.co", None, False),
+    ],
+)
+def test_which_failed_requests_count(host, status, expected):
+    assert is_trouble(host, status) == expected
 
 
 def test_server_trouble_prevents_a_permanent_verdict():

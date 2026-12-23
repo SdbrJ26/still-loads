@@ -103,15 +103,16 @@ def watch_requests(trouble: list[str]) -> None:
         client = default_client_factory()
         send = client.send
 
-        def watched_send(*args, **kwargs):
+        def watched_send(request, **kwargs):
             try:
-                response = send(*args, **kwargs)
+                response = send(request, **kwargs)
             except Exception as error:
-                trouble.append(type(error).__name__)
+                if is_trouble(request.url.host, None):
+                    trouble.append(type(error).__name__)
                 raise
             if response.status_code == 429:
                 finish(Attempt(False, "RequestLimit", "429 Too Many Requests"))
-            if response.status_code in (403, 408) or response.status_code >= 500:
+            if is_trouble(request.url.host, response.status_code):
                 trouble.append(f"HTTP {response.status_code}")
             return response
 
@@ -119,6 +120,17 @@ def watch_requests(trouble: list[str]) -> None:
         return client
 
     set_client_factory(watched_client)
+
+
+def is_trouble(host: str, status: int | None) -> bool:
+    """Whether a failed request could make a healthy dataset look broken.
+
+    `status` is None if there was no answer. The preview service does not count:
+    the library works without it, and it also fails when a dataset is broken.
+    """
+    if host.startswith("datasets-server."):
+        return False
+    return status is None or status in (403, 408) or status >= 500
 
 
 def settle(attempt: Attempt, trouble: list[str]) -> Attempt:
